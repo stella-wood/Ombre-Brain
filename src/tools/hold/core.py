@@ -70,6 +70,14 @@ async def store_core(
     if not isinstance(analyzed_domain, list):
         analyzed_domain = ["未分类"]
     final_domain = explicit_domain or analyzed_domain
+    # importance：调用方给了 1~10 就听调用方；没给（-1）就用 analyze 的结果。
+    if 1 <= importance <= 10:
+        final_importance = importance
+    else:
+        try:
+            final_importance = max(1, min(10, int(analysis.get("importance") or 5)))
+        except (TypeError, ValueError, OverflowError):
+            final_importance = 5
     _v = analysis.get("valence", 0.5)
     _a = analysis.get("arousal", 0.3)
     final_valence = valence if 0 <= valence <= 1 else (float(_v) if _v is not None else 0.5)
@@ -83,7 +91,7 @@ async def store_core(
     result_name, is_merged, embed_warn = await merge_or_create(
         content=content,
         tags=all_tags,
-        importance=importance,
+        importance=final_importance,
         domain=final_domain,
         valence=final_valence,
         arousal=final_arousal,

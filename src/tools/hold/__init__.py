@@ -108,7 +108,7 @@ async def dispatch(
     content: str,
     title: Optional[str] = "",
     tags: Optional[str] = "",
-    importance: Optional[int] = 5,
+    importance: Optional[int] = -1,
     pinned: Optional[bool] = False,
     feel: Optional[bool] = False,
     source_bucket: Optional[str] = "",
@@ -131,7 +131,7 @@ async def dispatch(
     if tags is None:
         tags = ""
     if importance is None:
-        importance = 5
+        importance = -1
     if pinned is None:
         pinned = False
     if feel is None:
@@ -157,7 +157,7 @@ async def dispatch(
     try:
         importance = int(importance)
     except (TypeError, ValueError, OverflowError):
-        importance = 5
+        importance = -1
     try:
         valence = float(valence)
     except (TypeError, ValueError, OverflowError):
@@ -204,7 +204,9 @@ async def dispatch(
 
     # importance 越界 clamp 由 bucket_manager 接管（OB-W001 自动 push 到 channel）；
     # 这里仅做一次软 clamp 便于配额判断。
-    importance = max(1, min(10, importance))
+    # -1 = 调用方没传，交给 analyze 决定（12-06 Stella：重要度也交给分析器）。
+    if importance != -1:
+        importance = max(1, min(10, importance))
 
     # pinned 配额检查（OB-W004 软警告 / OB-I002 自动退出）
     if pinned and not feel:
